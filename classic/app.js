@@ -55,7 +55,7 @@ export function renderInvitation(root, config, photos = [], side = document.docu
   root.querySelectorAll('[data-photo]').forEach((b)=>{b.onclick=()=>openViewer(photos,Number(b.dataset.photo),root);});
   root.querySelectorAll('.cover-photo,.thumbnail img').forEach((img)=>{img.draggable=false;img.oncontextmenu=(e)=>e.preventDefault();img.ondragstart=(e)=>e.preventDefault();});
   root.querySelector('[data-kakao]')?.addEventListener('click',async()=>{
-    try { await loadKakao(config.kakaoJsKey); window.Kakao.Share.sendDefault({objectType:'feed',content:{title:`${name} 결혼합니다 · ${SIDE_NAMES[side]}측`,description:`${date} · ${w.venue||''} ${w.hall||''}`,imageUrl:urls.image,link:{mobileWebUrl:urls.page,webUrl:urls.page}},buttons:[{title:'청첩장 보기',link:{mobileWebUrl:urls.page,webUrl:urls.page}}]}); }
+    try { await loadKakao(config.kakaoJsKey); window.Kakao.Share.sendDefault({objectType:'feed',content:{title:`${name} 결혼합니다`,description:`${date} · ${w.venue||''} ${w.hall||''}`,imageUrl:urls.image,link:{mobileWebUrl:urls.page,webUrl:urls.page}},buttons:[{title:'청첩장 보기',link:{mobileWebUrl:urls.page,webUrl:urls.page}}]}); }
     catch { toast('공유를 열지 못했어요. 링크 복사를 이용해 주세요.'); }
   });
   const coverImage = root.querySelector('.cover-photo');
@@ -64,7 +64,7 @@ export function renderInvitation(root, config, photos = [], side = document.docu
     const observer = new IntersectionObserver((entries)=>entries.forEach((e)=>{if(e.isIntersecting){e.target.classList.remove('pending');observer.unobserve(e.target);}}),{threshold:.06});
     root.querySelectorAll('.reveal').forEach((el)=>{el.classList.add('pending');observer.observe(el);});
   }
-  document.title = `${name} 결혼합니다 · ${SIDE_NAMES[side]}측`;
+  document.title = `${name} 결혼합니다`; // 공유 제목에 "· 신랑측"이 붙으면 메신저에서 "-신랑측"처럼 보여 뺐다
   document.querySelector('meta[property="og:image"]')?.setAttribute('content',urls.image);
   return { urls };
 }
