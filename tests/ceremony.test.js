@@ -195,3 +195,18 @@ test('30번째 캐릭터로 쓴 방명록 하객은 기존10번째 그림으로 
   const guest=hub.npcs.find(n=>n.entry?.n==='추가하객');
   assert.ok(guest);assert.equal(guest.character.sprites,newSet);
 });
+
+test('방명록 하객이 한꺼번에 많이 생기면 가장 최근 5명만 걸어 들어오고, 나머지는 이미 자리에 서 있다', () => {
+  const hub = make(); // 서버 목록이 오기 전: 분위기용 하객만
+  const entries = Array.from({ length: 25 }, (_, i) => ({ t: 1000 + i, n: `하객${i}`, c: i % 30, m: '축하해요' }));
+  hub.setGuests(entries);
+  const real = [...hub.guestMap.values()].filter((n) => n.entry.extra === undefined);
+  const walking = real.filter((n) => n.arrival);
+  assert.equal(ARRIVAL.max, 5);
+  assert.equal(walking.length, 5, '최근 5명만 입장 행렬');
+  assert.deepEqual(walking.map((n) => n.entry.t).sort(), entries.slice(-5).map((e) => e.t), '가장 최근에 글을 남긴 5명');
+  assert.ok(real.filter((n) => !n.arrival).every((n) => !n.character.hidden && (n.character.alpha ?? 1) === 1), '나머지는 처음부터 보인다');
+  const latest = hub.guestMap.get('하객24:24');
+  assert.ok(walking.every((n) => n.arrival.delay <= latest.arrival.delay), '가장 최근 하객이 마지막에 들어온다');
+  assert.ok(latest.arrival.delay <= 4 * ARRIVAL.gap + 1e-9, '행렬은 몇 초 안에 끝난다');
+});

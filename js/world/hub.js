@@ -197,7 +197,8 @@ export function uniqueGuests(entries) {
 }
 
 /** 입장 행렬: 하객이 아래 교차로에서 반투명하게 나타나 버진로드를 따라 걸어와 자기 자리로 흩어진다. */
-export const ARRIVAL = { gap: 0.35, fade: 0.6, speed: 80, from: { tx: 5, ty: CROSS_A } };
+// max: 한 번에 걸어 들어오는 하객 수. 방명록이 많아도 가장 최근에 글을 남긴 5명만 행렬로 들어오고 나머지는 이미 자리에 서 있다.
+export const ARRIVAL = { gap: 0.35, fade: 0.6, speed: 80, from: { tx: 5, ty: CROSS_A }, max: 5 };
 /** 가끔 한 명씩 들어오기: 60~120초마다 분위기용 하객 한 명이 (가능하면 화면 밖에서) 사라졌다가 아래 입구로 다시 걸어 들어온다. 군중 수는 늘지 않는다. */
 export const DROP_IN = { min: 60, max: 120, first: 25 };
 /** 자동 말풍선: 2.2~3.8초마다 화면 안의 하객 한 명이 축하를 말한다. 동시에 최대 2개. */
@@ -323,8 +324,12 @@ export class HubScene extends Scene {
       ...guestPlacements(others.filter((entry) => !previous.has(guestKey(entry))), homeReserved, this.painted),
     ];
     // 처음 정원을 열 때는 하객이 이미 자리에 흩어져 있다(레퍼런스의 로딩 직후 모습). 그 뒤 새로 생긴 하객만 입장 행렬로 걸어 들어온다.
-    let order = 0;
+    // 새 하객이 많으면(서버 목록이 처음 도착할 때) 가장 최근에 글을 남긴 ARRIVAL.max명만 걷고, 그중 오래된 사람부터 들어와 가장 최근 하객이 마지막에 도착한다.
     const firstLoad = previous.size === 0;
+    const walkers = new Map(others
+      .filter((entry) => entry.extra === undefined && !previous.has(guestKey(entry)))
+      .sort((a, b) => (b.t ?? 0) - (a.t ?? 0)).slice(0, ARRIVAL.max).reverse()
+      .map((entry, order) => [guestKey(entry), order]));
     const guests = placements.map(({ tx, ty, entry }) => {
       const key = guestKey(entry);
       if (previous.has(key)) { const n = previous.get(key); n.entry = entry; this.guestMap.set(key, n); return n; }
@@ -344,7 +349,7 @@ export class HubScene extends Scene {
         wander: { home: { tx, ty }, radius: 1, roam: true, allow: inZone, faceDir: faceFront, jitter, timer: 1 + Math.random() * 6 },
         interact: () => { c.stop(); c.say(npc.entry.m ? short(npc.entry.m, 40) : pick(EXTRA_LINES), 4); },
       };
-      if (!firstLoad) { npc.arrival = { delay: order * ARRIVAL.gap }; order++; c.hidden = true; c.alpha = 0; }
+      if (!firstLoad && walkers.has(key)) { npc.arrival = { delay: walkers.get(key) * ARRIVAL.gap }; c.hidden = true; c.alpha = 0; }
       this.guestMap.set(key, npc); return npc;
     });
     this.npcs = [...this.baseNpcs, ...guests];
